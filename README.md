@@ -1,8 +1,16 @@
 # DiskTree GUI
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="Desktop / Kotlin — Browse a disk snapshot"></p>
+
+<p align="center"><a href="#guide-3">已实现功能</a> &nbsp; · &nbsp; <a href="#guide-2">支持的输入格式</a> &nbsp; · &nbsp; <a href="#guide-1">当前方案</a></p>
+
 一个用于读取 `Tree.py` 导出文本的 Kotlin 跨平台 GUI。它不会重新扫描磁盘，而是直接解析已有的树形文本，然后像浏览本地文件一样展开/折叠目录层级。
 
 `Tree.py` 不再保存在当前仓库中；构建时会从 `https://github.com/100pangci/MyTools.git` 拉取 `src/Python/4.扫描文件树/Tree.py`，并打包后随发布产物一起提供。
+
+<a name="guide-1"></a>
 
 ## 当前方案
 
@@ -11,6 +19,8 @@
   - Android
   - Desktop（JVM，当前 CI 覆盖 Windows / macOS）
 - **CI/CD**：全程通过 GitHub Actions 构建，不要求本地先建环境
+
+<a name="guide-2"></a>
 
 ## 支持的输入格式
 
@@ -35,6 +45,8 @@ D:\
     ├── Videos/
     └── cover.jpg
 ```
+
+<a name="guide-3"></a>
 
 ## 已实现功能
 
@@ -149,3 +161,7 @@ GitHub Actions 运行完成后，在 workflow 的 **Artifacts** 中下载：
 - `releases-tree-windows-*`
 
 其中 GUI 桌面产物与 `Tree` 可执行文件是分开上传的；`Tree` 会以独立 artifact / Release 资源的形式提供，而不会放进 GUI 桌面压缩包里。
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ DiskTree-GUI</a></p>
