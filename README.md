@@ -16,8 +16,8 @@
 
 - **技术栈**：Kotlin Multiplatform + Compose Multiplatform
 - **平台覆盖**：
-  - Android
-  - Desktop（JVM，当前 CI 覆盖 Windows / macOS）
+  - Android（最低 API 24）
+  - Desktop（JVM，CI 覆盖 Linux / Windows / macOS）
 - **CI/CD**：全程通过 GitHub Actions 构建，不要求本地先建环境
 
 <a name="guide-2"></a>
@@ -50,10 +50,15 @@ D:\
 
 ## 已实现功能
 
-- 粘贴 `Tree.py` 导出文本
-- 解析 `├── / └── / │` 树结构
-- 右侧以可展开树形式浏览
-- 共享解析器与共享 UI，可同时服务 Android 和 Desktop
+1. 在“文件”页点“选择文件”，导入 UTF-8 编码的扫描报告。桌面文件选择器提供 `.txt` 和 `.log` 筛选。
+2. 展开或折叠目录浏览。目录排在文件前，同类节点按忽略大小写的名称排序。
+3. 搜索名称或路径片段，双击结果可展开对应路径并退出搜索。需要换一份报告时点“更换文件”。
+
+“设置”可切换深色和浅色主题。应用会保存上次打开的文件名，报告长度不超过 6,000 个 UTF-16 单元时还会保存文本。桌面版也会记住文件路径，启动时可尝试重新读取原文件。
+
+### 导入后层级不对怎么办
+
+保留 `磁盘/挂载点: ` 行，以及分支标记 `├── `、`└── ` 后的空格。解析器按每 4 个字符一组计算标记前的缩进。以 `/` 或 `\` 结尾的节点会被识别为目录，没有点号的名称也会当作目录，因此无扩展名文件可能显示为文件夹。
 
 ## 项目结构
 
@@ -68,9 +73,9 @@ build-release.*      # 仅构建 GUI 发布产物的脚本
 
 ## GitHub Actions
 
-仓库已添加两个构建任务：
+[构建工作流](.github/workflows/build.yml) 包含 7 个平台构建任务，另有一个发布任务。
 
-- `ubuntu-latest`：构建 Android Debug 包与 Linux Desktop 发行产物
+- `ubuntu-latest`：分别构建 Android APK 与 Linux Desktop 发行产物
 - `macos-latest`：构建 macOS Desktop 发行产物
 - `windows-latest`：构建 Windows Desktop 发行产物
 - 另有独立的 Tree 构建任务：分别在 Linux / macOS / Windows 上单独拉取并打包 `Tree.py`
@@ -87,14 +92,16 @@ build-release.*      # 仅构建 GUI 发布产物的脚本
 - 然后使用 `PyInstaller` 打包为单文件可执行程序
 - `Tree` 不会混入 Desktop GUI 的压缩包/目录产物，而是作为单独构建产物和单独 Release 资源上传
 
-说明：当前仓库**不依赖本地预生成的 Gradle Wrapper**，CI 通过 `gradle/actions/setup-gradle` 安装并调用指定 Gradle 版本来完成构建。
+### 本地构建 Android Debug
 
-如果你在 GitHub Actions 日志里看到还是 **Gradle 8.1**，而不是这里配置的 **8.10**，通常说明：
+准备 JDK 17、Gradle 8.10 和 Android SDK 34。仓库没有预生成的 Gradle Wrapper，在仓库根目录按 CI 的顺序运行：
 
-1. 触发构建的提交还没包含这次 workflow 更新；或
-2. 你查看的是旧的 workflow run。
+```bash
+gradle -b wrapper.gradle.kts wrapper --no-daemon
+./gradlew :composeApp:assembleDebug --no-daemon
+```
 
-请确认把最新提交 push 上去后，再重新触发一次 Actions。
+Windows 上第二条命令使用 `.\gradlew.bat`。
 
 ## Android 签名（Release）
 
@@ -139,10 +146,10 @@ PowerShell：
 
 ### 4. Actions 自动做的事情
 
-当你 push 到 `main/master` 时：
+推送 `v*` 标签或手动触发工作流时会运行 Android 任务。普通分支推送不会触发该工作流。
 
 - CI 会先构建 debug APK
-- 如果存在签名 Secrets，会自动：
+- 当 `ANDROID_KEYSTORE_BASE64` 非空时，CI 还会执行以下步骤。请同时配齐其余 3 项签名信息。
   - 解码 keystore
   - 注入签名环境变量
   - 执行 `:composeApp:assembleRelease`
